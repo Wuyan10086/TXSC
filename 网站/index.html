@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>极简表情包 & 头像生成器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; }
+        .canvas-container { box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1); }
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 16px; width: 16px; border-radius: 50%; background: #4f46e5; cursor: pointer; margin-top: -6px; }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; cursor: pointer; background: #e2e8f0; border-radius: 2px; }
+        .tab-active { border-bottom: 2px solid #4f46e5; color: #4f46e5; }
+    </style>
+</head>
+<body class="text-slate-800 h-screen flex flex-col overflow-hidden">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 px-6 py-4 flex justify-between items-center z-10">
+        <div class="flex items-center gap-2">
+            <i class="fa-solid fa-wand-magic-sparkles text-indigo-600 text-xl"></i>
+            <h1 class="font-bold text-lg tracking-tight">极简生成器</h1>
+        </div>
+        <div class="text-xs text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
+            <i class="fa-solid fa-shield-halved mr-1"></i>本地处理，隐私安全
+        </div>
+    </header>
+
+    <!-- Main Layout -->
+    <main class="flex-1 flex flex-col md:flex-row overflow-hidden">
+        
+        <!-- Left: Controls -->
+        <aside class="w-full md:w-80 bg-white border-r border-slate-200 flex flex-col overflow-y-auto z-0">
+            
+            <!-- Mode Switcher -->
+            <div class="flex border-b border-slate-200">
+                <button id="modeMeme" class="flex-1 py-3 text-sm font-medium tab-active transition-colors hover:bg-slate-50">
+                    <i class="fa-regular fa-face-laugh-squint mr-1"></i> 表情包
+                </button>
+                <button id="modeAvatar" class="flex-1 py-3 text-sm font-medium text-slate-500 transition-colors hover:bg-slate-50">
+                    <i class="fa-regular fa-user mr-1"></i> 头像
+                </button>
+            </div>
+
+            <!-- Controls Container -->
+            <div class="p-5 space-y-6">
+                
+                <!-- Meme Controls -->
+                <div id="memeControls" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-2">选择模板</label>
+                        <div class="grid grid-cols-3 gap-2" id="templateGrid">
+                            <!-- Templates injected by JS -->
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">顶部文字</label>
+                        <input type="text" id="topText" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm" placeholder="输入顶部文字">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">底部文字</label>
+                        <input type="text" id="bottomText" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm" placeholder="输入底部文字">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">字体大小</label>
+                        <input type="range" id="fontSize" min="20" max="80" value="40">
+                    </div>
+                </div>
+
+                <!-- Avatar Controls (Hidden by default) -->
+                <div id="avatarControls" class="space-y-4 hidden">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-2">基础形象</label>
+                        <select id="avatarBase" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
+                            <option value="bear">可爱熊</option>
+                            <option value="cat">酷猫</option>
+                            <option value="robot">机器人</option>
+                            <option value="alien">外星人</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-2">背景颜色</label>
+                        <div class="flex gap-2 flex-wrap" id="colorPicker">
+                            <!-- Colors injected by JS -->
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">配饰</label>
+                        <div class="flex gap-2">
+                            <button class="accessory-btn flex-1 py-2 border border-slate-200 rounded hover:bg-slate-50 text-xs" data-acc="glasses">👓 眼镜</button>
+                            <button class="accessory-btn flex-1 py-2 border border-slate-200 rounded hover:bg-slate-50 text-xs" data-acc="hat">🎩 帽子</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100">
+                    <button id="downloadBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-lg shadow-md transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-download"> 下载图片
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Right: Preview Area -->
+        <section class="flex-1 bg-slate-100 flex items-center justify-center p-6 relative overflow-hidden">
+            <div class="absolute inset-0 opacity-5 pointer-events-none" style="background-image: radial-gradient(#4f46e5 1px, transparent 1px); background-size: 20px 20px;"></div>
+            
+            <div class="canvas-container bg-white rounded-xl overflow-hidden relative">
+                <canvas id="mainCanvas" width="500" height="500" class="max-w-full h-auto block"></canvas>
+            </div>
+            
+            <!-- Toast Notification -->
+            <div id="toast" class="absolute bottom-8 left-1/2 transform -translate-x-1/2 bg-slate-800 text-white px-4 py-2 rounded-full text-sm opacity-0 transition-opacity duration-300 pointer-events-none">
+                已保存到本地
+            </div>
+        </section>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const canvas = document.getElementById('mainCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            let currentMode = 'meme';
+            let memeState = { topText: '', bottomText: '', fontSize: 40, templateIndex: 0 };
+            let avatarState = { base: 'bear', bgColor: '#e0f2fe', accessories: [] };
+
+            // 使用 Picsum 随机图作为演示模板
+            const templates = [
+                { name: 'Doge', url: 'https://picsum.photos/id/237/500/500' },
+                { name: 'Cat', url: 'https://picsum.photos/id/40/500/500' },
+                { name: 'Success', url: 'https://picsum.photos/id/1025/500/500' },
+                { name: 'Thinking', url: 'https://picsum.photos/id/1062/500/500' },
+                { name: 'Wow', url: 'https://picsum.photos/id/1084/500/500' },
+                { name: 'Sad', url: 'https://picsum.photos/id/103/500/500' }
+            ];
+
+            const colors = ['#e0f2fe', '#fce7f3', '#dcfce7', '#fef9c3', '#f3f4f6', '#1e293b'];
+            const imageCache = {};
+
+            init();
+
+            function init() {
+                setupEventListeners();
+                renderTemplateGrid();
+                renderColorPicker();
+                loadTemplate(0);
+                draw();
+            }
+
+            function setupEventListeners() {
+                document.getElementById('modeMeme').addEventListener('click', () => switchMode('meme'));
+                document.getElementById('modeAvatar').addEventListener('click', () => switchMode('avatar'));
+                document.getElementById('topText').addEventListener('input', (e) => { memeState.topText = e.target.value; draw(); });
+                document.getElementById('bottomText').addEventListener('input', (e) => { memeState.bottomText = e.target.value; draw(); });
+                document.getElementById('fontSize').addEventListener('input', (e) => { memeState.fontSize = parseInt(e.target.value); draw(); });
+                document.getElementById('avatarBase').addEventListener('change', (e) => { avatarState.base = e.target.value; draw(); });
+                
+                document.querySelectorAll('.accessory-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const acc = btn.dataset.acc;
+                        if (avatarState.accessories.includes(acc)) {
+                            avatarState.accessories = avatarState.accessories.filter(a => a !== acc);
+                            btn.classList.remove('bg-indigo-100', 'border-indigo-500', 'text-indigo-700');
+                        } else {
+                            avatarState.accessories.push(acc);
+                            btn.classList.add('bg-indigo-100', 'border-indigo-500', 'text-indigo-700');
+                        }
+                        draw();
+                    });
+                });
+
+                document.getElementById('downloadBtn').addEventListener('click', downloadImage);
+            }
+
+            function switchMode(mode) {
+                currentMode = mode;
+                const memeBtn = document.getElementById('modeMeme');
+                const avatarBtn = document.getElementById('modeAvatar');
+                const memeControls = document.getElementById('memeControls');
+                const avatarControls = document.getElementById('avatarControls');
+
+                if (mode === 'meme') {
+                    memeBtn.classList.add('tab-active', 'text-indigo-600');
+                    memeBtn.classList.remove('text-slate-500');
+                    avatarBtn.classList.remove('tab-active', 'text-indigo-600');
+                    avatarBtn.classList.add('text-slate-500');
+                    memeControls.classList.remove('hidden');
+                    avatarControls.classList.add('hidden');
+                    loadTemplate(memeState.templateIndex);
+                } else {
+                    avatarBtn.classList.add('tab-active', 'text-indigo-600');
+                    avatarBtn.classList.remove('text-slate-500');
+                    memeBtn.classList.remove('tab-active', 'text-indigo-600');
+                    memeBtn.classList.add('text-slate-500');
+                    avatarControls.classList.remove('hidden');
+                    memeControls.classList.add('hidden');
+                    draw();
+                }
+            }
+
+            function renderTemplateGrid() {
+                const grid = document.getElementById('templateGrid');
+                templates.forEach((tpl, index) => {
+                    const div = document.createElement('div');
+                    div.className = `aspect-square rounded-lg overflow-hidden cursor-pointer border-2 transition-all ${index === 0 ? 'border-indigo-600' : 'border-transparent hover:border-slate-300'}`;
+                    div.innerHTML = `<img src="${tpl.url}" class="w-full h-full object-cover" alt="${tpl.name}">`;
+                    div.addEventListener('click', () => {
+                        Array.from(grid.children).forEach(c => c.classList.remove('border-indigo-600'));
+                        Array.from(grid.children).forEach(c => c.classList.add('border-transparent'));
+                        div.classList.remove('border-transparent');
+                        div.classList.add('border-indigo-600');
+                        memeState.templateIndex = index;
+                        loadTemplate(index);
+                    });
+                    grid.appendChild(div);
+                });
+            }
+
+            function renderColorPicker() {
+                const container = document.getElementById('colorPicker');
+                colors.forEach(color => {
+                    const btn = document.createElement('button');
+                    btn.className = `w-8 h-8 rounded-full border border-slate-200 shadow-sm hover:scale-110 transition-transform`;
+                    btn.style.backgroundColor = color;
+                    btn.addEventListener('click', () => {
+                        avatarState.bgColor = color;
+                        draw();
+                    });
+                    container.appendChild(btn);
+                });
+            }
+
+            function loadTemplate(index) {
+                const url = templates[index].url;
+                if (imageCache[url]) {
+                    draw();
+                } else {
+                    const img = new Image();
+                    img.crossOrigin = "Anonymous";
+                    img.src = url;
+                    img.onload = () => {
+                        imageCache[url] = img;
+                        draw();
+                    };
+                }
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                if (currentMode === 'meme') {
+                    drawMeme();
+                } else {
+                    drawAvatar();
+                }
+            }
+
+            function drawMeme() {
+                const url = templates[memeState.templateIndex].url;
+                const img = imageCache[url];
+                if (!img) return;
+
+                const scale = Math.max(canvas.width / img.width, canvas.height / img.height);
+                const x = (canvas.width / 2) - (img.width / 2) * scale;
+                const y = (canvas.height / 2) - (img.height / 2) * scale;
+                ctx.drawImage(img, x, y, img.width * scale, img.height * scale);
+
+                ctx.font = `900 ${memeState.fontSize}px Impact, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillStyle = 'white';
+                ctx.strokeStyle = 'black';
+                ctx.lineWidth = memeState.fontSize / 8;
+                ctx.lineJoin = 'round';
+
+                if (memeState.topText) {
+                    ctx.strokeText(memeState.topText.toUpperCase(), canvas.width / 2, memeState.fontSize + 10);
+                    ctx.fillText(memeState.topText.toUpperCase(), canvas.width / 2, memeState.fontSize + 10);
+                }
+                if (memeState.bottomText) {
+                    ctx.strokeText(memeState.bottomText.toUpperCase(), canvas.width / 2, canvas.height - 20);
+                    ctx.fillText(memeState.bottomText.toUpperCase(), canvas.width / 2, canvas.height - 20);
+                }
+            }
+
+            function drawAvatar() {
+                ctx.fillStyle = avatarState.bgColor;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                const cx = canvas.width / 2;
+                const cy = canvas.height / 2;
+
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(cx, cy + 50, 120, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = '#fcd34d';
+                if (avatarState.base === 'bear') ctx.fillStyle = '#d97706';
+                if (avatarState.base === 'cat') ctx.fillStyle = '#94a3b8';
+                if (avatarState.base === 'robot') ctx.fillStyle = '#cbd5e1';
+                if (avatarState.base === 'alien') ctx.fillStyle = '#4ade80';
+
+                ctx.beginPath();
+                ctx.arc(cx, cy - 20, 100, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#1e293b';
+                ctx.beginPath();
+                ctx.arc(cx - 35, cy - 20, 10, 0, Math.PI * 2);
+                ctx.arc(cx + 35, cy - 20, 10, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.arc(cx, cy + 10, 30, 0, Math.PI, false);
+                ctx.stroke();
+
+                if (avatarState.accessories.includes('glasses')) {
+                    ctx.strokeStyle = '#000';
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.arc(cx - 35, cy - 20, 20, 0, Math.PI * 2);
+                    ctx.arc(cx + 35, cy - 20, 20, 0, Math.PI * 2);
+                    ctx.moveTo(cx - 15, cy - 20);
+                    ctx.lineTo(cx + 15, cy - 20);
+                    ctx.stroke();
+                }
+
+                if (avatarState.accessories.includes('hat')) {
+                    ctx.fillStyle = '#ef4444';
+                    ctx.fillRect(cx - 60, cy - 110, 120, 10);
+                    ctx.fillRect(cx - 40, cy - 150, 80, 40);
+                }
+            }
+
+            function downloadImage() {
+                const link = document.createElement('a');
+                link.download = `generated-${Date.now()}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                showToast();
+            }
+
+            function showToast() {
+                const toast = document.getElementById('toast');
+                toast.classList.remove('opacity-0');
+                setTimeout(() => { toast.classList.add('opacity-0'); }, 2000);
+            }
+        });
+    </script>
+</body>
+</html>
